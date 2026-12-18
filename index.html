@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snowfall-JS Web Demo</title>
+  <style>
+    /* CSS Custom Properties (Light Theme Default) */
+    :root {
+      --bg-body: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --card-bg: rgba(255, 255, 255, 0.9);
+      --card-border: #e2e8f0;
+      --btn-bg: #ffffff;
+      --btn-bg-hover: #f8fafc;
+      --btn-border: #e2e8f0;
+      --btn-text: #1e293b;
+      --btn-sec-bg: #e2e8f0;
+      --btn-sec-bg-hover: #cbd5e1;
+      --btn-sec-border: #cbd5e1;
+      --btn-sec-text: #1e293b;
+      --btn-card-bg: #f1f5f9;
+      --btn-card-bg-hover: #e2e8f0;
+      --badge-border: #cbd5e1;
+      --svg-color: #0ea5e9;
+      --range-track: rgba(148, 163, 184, 0.35);
+    }
+
+    /* Dark Theme Overrides */
+    html.dark {
+      --bg-body: #020617;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #94a3b8;
+      --card-bg: rgba(15, 23, 42, 0.9);
+      --card-border: #1e293b;
+      --btn-bg: #1e293b;
+      --btn-bg-hover: #334155;
+      --btn-border: #334155;
+      --btn-text: #f1f5f9;
+      --btn-sec-bg: #1e293b;
+      --btn-sec-bg-hover: #334155;
+      --btn-sec-border: #334155;
+      --btn-sec-text: #e2e8f0;
+      --btn-card-bg: #1e293b;
+      --btn-card-bg-hover: #334155;
+      --badge-border: #334155;
+      --svg-color: #38bdf8;
+      --range-track: rgba(51, 65, 85, 0.9);
+    }
+
+    /* Reset & Base Styles */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    ::selection {
+      background-color: rgba(14, 165, 233, 0.3);
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    #fluid-debug-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 45;
+      display: none;
+    }
+
+    /* Main Content Container */
+    .container {
+      position: relative;
+      z-index: 10;
+      max-width: 64rem;
+      margin: 0 auto;
+      padding: 2.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+
+    .header-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .title {
+      font-size: 2.25rem;
+      line-height: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      display: inline-block;
+      align-self: flex-start;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      max-width: 36rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.625rem 1rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-surface {
+      background-color: var(--btn-bg);
+      border-color: var(--btn-border);
+      color: var(--btn-text);
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    .btn-surface:hover {
+      background-color: var(--btn-bg-hover);
+    }
+
+    .btn-primary {
+      background-color: #0284c7;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-primary:hover {
+      background-color: #0ea5e9;
+    }
+
+    .btn-secondary {
+      background-color: var(--btn-sec-bg);
+      border-color: var(--btn-sec-border);
+      color: var(--btn-sec-text);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--btn-sec-bg-hover);
+    }
+
+    .btn-emerald {
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      background-color: #059669;
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-emerald:hover {
+      background-color: #10b981;
+    }
+
+    .btn-card {
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      background-color: var(--btn-card-bg);
+      border: 1px solid var(--badge-border);
+      color: var(--btn-sec-text);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-card:hover {
+      background-color: var(--btn-card-bg-hover);
+    }
+
+    /* Main Grid & Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    .card {
+      padding: 1.5rem;
+      border-radius: 1rem;
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-featured {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1.5rem;
+    }
+
+    .badge-img {
+      height: 6rem;
+      width: 6rem;
+      border-radius: 1rem;
+      object-fit: cover;
+      border: 1px solid var(--badge-border);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      flex-shrink: 0;
+    }
+
+    .card-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-size: 1.5rem;
+      line-height: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-block;
+    }
+
+    .card-desc {
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .card-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-top: 0.25rem;
+    }
+
+    .card-svg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 1rem;
+    }
+
+    .svg-surface {
+      color: var(--svg-color);
+    }
+
+    .svg-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .svg-desc {
+      font-size: 0.75rem;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    /* Footer Pill Buttons */
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding-top: 1rem;
+    }
+
+    .btn-pill {
+      padding: 0.625rem 1.25rem;
+      border-radius: 9999px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+      transition: border-color 0.15s ease;
+    }
+
+    html.dark .btn-pill {
+      background-color: #0f172a;
+    }
+
+    .btn-pill:hover {
+      border-color: #38bdf8;
+    }
+
+    /* Script Preview Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 42rem;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .modal-pre {
+      padding: 1rem;
+      margin: 0;
+      max-height: 60vh;
+      overflow: auto;
+      font-size: 12px;
+      line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #bae6fd;
+      background: #020617;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .container {
+        padding: 3.5rem 1.5rem;
+      }
+      .header {
+        flex-direction: row;
+        align-items: center;
+      }
+      .title {
+        font-size: 3rem;
+        line-height: 1;
+      }
+      .subtitle {
+        font-size: 1rem;
+      }
+      .card-featured {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .card-featured {
+        grid-column: span 2 / span 2;
+      }
+    }
+
+    /* Custom range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--range-track);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-moz-range-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+
+    /* Floating panel */
+    #snow-gui {
+      position: fixed;
+      bottom: 0.75rem;
+      right: 0.75rem;
+      z-index: 50;
+      width: 16.5rem;
+      max-height: calc(100vh - 1.5rem);
+      overflow-y: auto;
+      background-color: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #e2e8f0;
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border-radius: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      user-select: none;
+    }
+
+    #snow-gui .gui-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+      font-size: 11px;
+    }
+
+    #snow-gui .gui-row:last-child {
+      border-bottom: none;
+    }
+
+    #snow-gui .gui-row-sky {
+      border-left: 2px solid #0ea5e9;
+    }
+
+    #snow-gui .gui-row-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border-top: none;
+      border-right: none;
+      color: inherit;
+      font-family: inherit;
+      transition: background-color 0.15s ease;
+    }
+
+    #snow-gui .gui-row-btn:hover {
+      background-color: rgba(30, 41, 59, 0.8);
+    }
+
+    #snow-gui .gui-row-btn.is-active {
+      background-color: rgba(8, 145, 178, 0.25);
+    }
+
+    #snow-gui .gui-row-emerald {
+      border-left: 2px solid #10b981;
+    }
+
+    #snow-gui .gui-row-amber {
+      border-left: 2px solid #f59e0b;
+    }
+
+    #snow-gui .gui-row-cyan {
+      border-left: 2px solid #22d3ee;
+    }
+
+    #snow-gui .gui-label {
+      color: #cbd5e1;
+      width: 5rem;
+      flex-shrink: 0;
+    }
+
+    #snow-gui .gui-range {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #snow-gui input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      border-radius: 2px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      overflow: hidden;
+      cursor: ew-resize;
+    }
+    #snow-gui input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 6px;
+      height: 14px;
+      border-radius: 0;
+      background: #38bdf8;
+      border: none;
+      box-shadow: -100vw 0 0 100vw #0284c7;
+      transform: none;
+    }
+    #snow-gui input[type="range"]::-moz-range-thumb {
+      width: 6px;
+      height: 14px;
+      border-radius: 0;
+      background: #38bdf8;
+      border: none;
+      transform: none;
+    }
+
+    #snow-gui .gui-val {
+      width: 42px;
+      text-align: right;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #38bdf8;
+      padding: 1px 4px;
+      border-radius: 2px;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .text-emerald { color: #34d399; }
+    .text-amber { color: #fbbf24; }
+    .text-sky { color: #38bdf8; }
+    .text-indigo { color: #818cf8; }
+    .text-cyan { color: #22d3ee; }
+    .font-bold { font-weight: 700; }
+
+    /* GUI Performance Charts Section */
+    .gui-perf {
+      border-top: 1px solid rgba(51, 65, 85, 0.8);
+      background-color: rgba(15, 23, 42, 0.7);
+      padding: 0.5rem 0.625rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .gui-perf-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+
+    .gui-chart-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .gui-chart-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .gui-chart-canvas {
+      display: block;
+      width: 100%;
+      background-color: rgba(2, 6, 23, 0.9);
+      border: 1px solid #1e293b;
+      border-radius: 2px;
+    }
+
+    .gui-chart-fps { height: 2rem; }
+    .gui-chart-sm { height: 1.75rem; }
+
+    #gui-toggle {
+      width: 100%;
+      padding: 0.375rem 0;
+      text-align: center;
+      font-size: 11px;
+      font-family: inherit;
+      background-color: #0f172a;
+      color: #e2e8f0;
+      border: none;
+      border-top: 1px solid rgba(51, 65, 85, 0.8);
+      transition: background-color 0.15s ease;
+    }
+
+    #gui-toggle:hover {
+      background-color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fluid-debug-canvas"></canvas>
+
+  <!-- Main Content Container -->
+  <div class="container">
+
+    <!-- Top Header & Text Surface Demo -->
+    <header class="header">
+      <div class="header-text">
+        <h1 data-snow-surface="text" class="title">
+          Snowfall-JS
+        </h1>
+        <p class="subtitle">
+          Move your mouse to stir the 2D fluid wind field and brush accumulated snow right off UI elements, text glyphs, SVGs, and cards.
+        </p>
+      </div>
+
+      <!-- Theme Toggle & Quick Actions -->
+      <div class="header-actions">
+        <button id="theme-toggle" data-snow-surface="box" class="btn btn-surface">
+          Light / Dark
+        </button>
+        <button id="btn-fill" data-snow-surface="box" class="btn btn-primary">
+          Fill Snow
+        </button>
+        <button id="btn-clear" data-snow-surface="box" class="btn btn-secondary">
+          Clear Snow
+        </button>
+      </div>
+    </header>
+
+    <!-- Showcase Grid -->
+    <main class="grid">
+
+      <!-- Card 1: Generic Featured Showcase -->
+      <section data-snow-surface="box" class="card card-featured">
+        <img
+          src="https://placehold.co/160x160/1e293b/f8fafc?text=WS"
+          alt="Winter badge"
+          class="badge-img"
+          data-snow-surface="box"
+        />
+        <div class="card-content">
+          <div class="card-title-wrap">
+            <h2 data-snow-surface="text" class="card-title">
+              Snow depositates on titles
+            </h2>
+          </div>
+          <p class="card-desc">
+            Notice how snow respects rounded corners and settles naturally on individual letters, cards, and shapes.
+          </p>
+          <div class="card-buttons">
+            <button data-snow-surface="box" class="btn-emerald">
+              Button 1
+            </button>
+            <button data-snow-surface="box" class="btn-card">
+              Button 2
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: SVG Surface Demo -->
+      <section data-snow-surface="box" class="card card-svg">
+        <div data-snow-surface="svg" class="svg-surface">
+          <!-- Custom Snowflake / Mountain SVG -->
+          <svg width="110" height="72" viewBox="0 0 110 72" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path d="M55 8L95 64H15L55 8Z" />
+            <path d="M28 28L55 64H1L28 28Z" fill-opacity="0.7" />
+            <path d="M84 32L109 64H59L84 32Z" fill-opacity="0.8" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="svg-title">SVG Surface</h3>
+          <p class="svg-desc">
+            Rasterized in memory to detect exact top-edge slopes.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Row: Preview & Copy Script -->
+    <footer class="footer">
+      <button id="btn-preview-script" data-snow-surface="box" class="btn-pill">
+        Preview Script
+      </button>
+      <button id="btn-copy-script" data-snow-surface="box" class="btn-pill">
+        Copy Script
+      </button>
+    </footer>
+  </div>
+
+  <!-- Script Preview Modal -->
+  <div id="script-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="script-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="script-modal-title">Embed Snippet</span>
+        <div class="modal-actions">
+          <button id="modal-copy-btn" class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Copy</button>
+          <button id="modal-close-btn" class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">Close</button>
+        </div>
+      </div>
+      <pre id="script-preview-code" class="modal-pre"></pre>
+    </div>
+  </div>
+
+  <!-- Floating Right-Side Controls & Performance Panel -->
+  <aside id="snow-gui" data-snow-off>
+    <div id="gui-body">
+      <div class="gui-row gui-row-sky">
+        <span class="gui-label">density</span>
+        <input id="ctrl-density" type="range" min="2" max="28" step="1" value="10" class="gui-range" />
+        <span id="val-density" class="gui-val">10</span>
+      </div>
+      <div class="gui-row gui-row-sky">
+        <span class="gui-label">fall speed</span>
+        <input id="ctrl-speed" type="range" min="0.4" max="2.5" step="0.1" value="1.0" class="gui-range" />
+        <span id="val-speed" class="gui-val">1.0</span>
+      </div>
+      <div class="gui-row gui-row-sky">
+        <span class="gui-label">wind</span>
+        <input id="ctrl-wind" type="range" min="-60" max="60" step="2" value="18" class="gui-range" />
+        <span id="val-wind" class="gui-val">18</span>
+      </div>
+      <div class="gui-row gui-row-sky">
+        <span class="gui-label">max depth</span>
+        <input id="ctrl-depth" type="range" min="2" max="14" step="1" value="7" class="gui-range" />
+        <span id="val-depth" class="gui-val">7px</span>
+      </div>
+
+      <!-- Quick Action Rows -->
+      <button id="btn-simulate" class="gui-row gui-row-btn gui-row-emerald">
+        <span>Fast-Forward +10s</span>
+        <span class="text-emerald">▸</span>
+      </button>
+      <button id="btn-rebuild" class="gui-row gui-row-btn gui-row-amber">
+        <span>Rebuild Surfaces</span>
+        <span class="text-amber">↻</span>
+      </button>
+      <button id="btn-fluid-grid" class="gui-row gui-row-btn gui-row-cyan" aria-pressed="false">
+        <span>Fluid Grid Overlay</span>
+        <span id="lbl-fluid-state" class="text-cyan">OFF</span>
+      </button>
+
+      <!-- Live Performance Charts Section -->
+      <div class="gui-perf">
+        <div class="gui-perf-header">
+          <span>Performance</span>
+          <span id="gui-stats-line" class="text-sky">-- FPS</span>
+        </div>
+
+        <div class="gui-chart-group">
+          <div class="gui-chart-labels">
+            <span>FPS</span>
+            <span id="lbl-fps" class="text-emerald font-bold">--</span>
+          </div>
+          <canvas id="chart-fps" width="242" height="32" class="gui-chart-canvas gui-chart-fps"></canvas>
+        </div>
+
+        <div class="gui-chart-group">
+          <div class="gui-chart-labels">
+            <span>Frame time</span>
+            <span id="lbl-frametime" class="text-amber font-bold">-- ms</span>
+          </div>
+          <canvas id="chart-frametime" width="242" height="28" class="gui-chart-canvas gui-chart-sm"></canvas>
+        </div>
+
+        <div class="gui-chart-group">
+          <div class="gui-chart-labels">
+            <span>Flakes</span>
+            <span id="lbl-flakes" class="text-sky font-bold">--</span>
+          </div>
+          <canvas id="chart-flakes" width="242" height="28" class="gui-chart-canvas gui-chart-sm"></canvas>
+        </div>
+
+        <div class="gui-chart-group">
+          <div class="gui-chart-labels">
+            <span>Landed Snow</span>
+            <span id="lbl-landed" class="text-indigo font-bold">--</span>
+          </div>
+          <canvas id="chart-landed" width="242" height="28" class="gui-chart-canvas gui-chart-sm"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <button id="gui-toggle">Close Controls</button>
+  </aside>
+
+  <!-- Core Snowfall Engine Script -->
+  <script src="snowfall-js.js"></script>
+
+  <!-- Initialize SnowfallJS -->
+  <script>
+    const snow = (window.snow = SnowfallJS.init(document.body, {
+      density: 10,
+      speed: 1.0,
+      wind: 18,
+      maxDepth: 7,
+    }));
+  </script>
+
+  <!-- Separate Controls & Live Performance Charts Script -->
+  <script>
+    (() => {
+      // Copy / Preview snippet generated from current controls
+      const getSnippet = () => {
+        const density = document.getElementById('ctrl-density').value;
+        const speed = Number(document.getElementById('ctrl-speed').value).toFixed(1);
+        const wind = document.getElementById('ctrl-wind').value;
+        const maxDepth = document.getElementById('ctrl-depth').value;
+        return [
+          '<script src="snowfall-js.js"><\/script>',
+          '<script>',
+          '  const snow = (window.snow = SnowfallJS.init(document.body, {',
+          `    density: ${density},`,
+          `    speed: ${speed},`,
+          `    wind: ${wind},`,
+          `    maxDepth: ${maxDepth},`,
+          '  }));',
+          '<\/script>',
+        ].join('\n');
+      };
+
+      const copySnippet = async (btn) => {
+        const snippet = getSnippet();
+        const prev = btn.textContent;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(snippet);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = snippet;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          btn.textContent = 'Copied!';
+        } catch {
+          btn.textContent = 'Copy failed';
+        }
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      };
+
+      const modal = document.getElementById('script-modal');
+      const previewCode = document.getElementById('script-preview-code');
+      document.getElementById('btn-copy-script').addEventListener('click', (e) => copySnippet(e.currentTarget));
+      document.getElementById('modal-copy-btn').addEventListener('click', (e) => copySnippet(e.currentTarget));
+      document.getElementById('btn-preview-script').addEventListener('click', () => {
+        previewCode.textContent = getSnippet();
+        modal.classList.add('is-open');
+      });
+      document.getElementById('modal-close-btn').addEventListener('click', () => modal.classList.remove('is-open'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('is-open');
+      });
+
+      // Theme toggle & top showcase buttons
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        snow.setOptions({ flakeRgb: isDark ? '238,244,255' : '148,163,184' });
+      });
+
+      document.getElementById('btn-fill').addEventListener('click', () => snow.fill(0.9));
+      document.getElementById('btn-clear').addEventListener('click', () => snow.clear());
+      document.getElementById('btn-simulate').addEventListener('click', () => snow.fastForward(10));
+      document.getElementById('btn-rebuild').addEventListener('click', () => snow.rebuild());
+
+      // Collapse / expand floating GUI
+      const guiBody = document.getElementById('gui-body');
+      const guiToggle = document.getElementById('gui-toggle');
+      let guiOpen = true;
+      guiToggle.addEventListener('click', () => {
+        guiOpen = !guiOpen;
+        guiBody.style.display = guiOpen ? 'block' : 'none';
+        guiToggle.textContent = guiOpen ? 'Close Controls' : 'Open Controls';
+      });
+
+      // Bind sliders
+      const bindRange = (id, valId, key, format = (v) => v) => {
+        const el = document.getElementById(id);
+        const out = document.getElementById(valId);
+        el.addEventListener('input', () => {
+          const val = parseFloat(el.value);
+          out.textContent = format(val);
+          snow.setOptions({ [key]: val });
+        });
+      };
+
+      bindRange('ctrl-density', 'val-density', 'density');
+      bindRange('ctrl-speed', 'val-speed', 'speed', (v) => v.toFixed(1));
+      bindRange('ctrl-wind', 'val-wind', 'wind');
+      bindRange('ctrl-depth', 'val-depth', 'maxDepth', (v) => `${v}px`);
+
+      // Fluid grid overlay toggle
+      // Fluid grid overlay toggle
+      const fluidCanvas = document.getElementById('fluid-debug-canvas');
+      const fluidCtx = fluidCanvas.getContext('2d');
+      const fluidBtn = document.getElementById('btn-fluid-grid');
+      const fluidState = document.getElementById('lbl-fluid-state');
+      let showFluidGrid = false;
+      let fluidRafId = 0;
+
+      const FB_COLS = 32;
+      const FB_ROWS = 18;
+      const fbU = new Float32Array(FB_COLS * FB_ROWS);
+      const fbV = new Float32Array(FB_COLS * FB_ROWS);
+      let fbLastPtr = null;
+      let fluidDpr = 1;
+
+      window.addEventListener('pointermove', (e) => {
+        if (!showFluidGrid || typeof snow.getFluidGrid === 'function') return;
+        const now = performance.now();
+        if (fbLastPtr) {
+          const dt = Math.max(0.008, (now - fbLastPtr.t) / 1000);
+          const dvx = (e.clientX - fbLastPtr.x) / dt;
+          const dvy = (e.clientY - fbLastPtr.y) / dt;
+          const cx = Math.floor((e.clientX / window.innerWidth) * FB_COLS);
+          const cy = Math.floor((e.clientY / window.innerHeight) * FB_ROWS);
+          for (let dy = -2; dy <= 2; dy++) {
+            const y = cy + dy;
+            if (y < 0 || y >= FB_ROWS) continue;
+            for (let dx = -2; dx <= 2; dx++) {
+              const x = cx + dx;
+              if (x < 0 || x >= FB_COLS) continue;
+              const falloff = Math.exp(-(dx * dx + dy * dy) / 2.2);
+              const idx = y * FB_COLS + x;
+              fbU[idx] = Math.max(-12, Math.min(12, fbU[idx] + (dvx / (window.innerWidth / FB_COLS)) * falloff * 0.2));
+              fbV[idx] = Math.max(-12, Math.min(12, fbV[idx] + (dvy / (window.innerHeight / FB_ROWS)) * falloff * 0.2));
+            }
+          }
+        }
+        fbLastPtr = { x: e.clientX, y: e.clientY, t: now };
+      }, { passive: true });
+
+      // 1. Add an offscreen canvas for the static grid lines
+      const gridBgCanvas = document.createElement('canvas');
+      const gridBgCtx = gridBgCanvas.getContext('2d');
+      const SQUARE_SIZE = 44;
+
+      const buildStaticGrid = () => {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        gridBgCanvas.width = Math.round(w * fluidDpr);
+        gridBgCanvas.height = Math.round(h * fluidDpr);
+        gridBgCtx.setTransform(fluidDpr, 0, 0, fluidDpr, 0, 0);
+
+        const cols = Math.ceil(w / SQUARE_SIZE);
+        const rows = Math.ceil(h / SQUARE_SIZE);
+
+        gridBgCtx.beginPath();
+        for (let c = 0; c <= cols; c++) {
+          const x = c * SQUARE_SIZE;
+          gridBgCtx.moveTo(x, 0);
+          gridBgCtx.lineTo(x, h);
+        }
+        for (let r = 0; r <= rows; r++) {
+          const y = r * SQUARE_SIZE;
+          gridBgCtx.moveTo(0, y);
+          gridBgCtx.lineTo(w, y);
+        }
+        gridBgCtx.strokeStyle = 'rgba(34, 211, 238, 0.14)';
+        gridBgCtx.lineWidth = 1;
+        gridBgCtx.stroke();
+      };
+
+      const resizeFluidCanvas = () => {
+        fluidDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        fluidCanvas.width = Math.round(window.innerWidth * fluidDpr);
+        fluidCanvas.height = Math.round(window.innerHeight * fluidDpr);
+        fluidCtx.setTransform(fluidDpr, 0, 0, fluidDpr, 0, 0);
+        buildStaticGrid();
+      };
+      resizeFluidCanvas();
+      window.addEventListener('resize', resizeFluidCanvas);
+
+      const drawFluidGrid = () => {
+        if (!showFluidGrid) {
+          fluidRafId = 0;
+          return;
+        }
+
+        const hasNative = typeof snow.getFluidGrid === 'function';
+        const grid = hasNative ? snow.getFluidGrid() : { cols: FB_COLS, rows: FB_ROWS, active: true, u: fbU, v: fbV };
+
+        if (!hasNative) {
+          for (let i = 0; i < fbU.length; i++) {
+            fbU[i] *= 0.985;
+            fbV[i] *= 0.985;
+          }
+        }
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        fluidCtx.clearRect(0, 0, w, h);
+        fluidCtx.drawImage(gridBgCanvas, 0, 0, w, h);
+
+        // Skip cell & arrow rendering when the fluid field is completely idle
+        if (grid.active !== false) {
+          const cols = Math.ceil(w / SQUARE_SIZE);
+          const rows = Math.ceil(h / SQUARE_SIZE);
+          const srcCols = grid.cols || FB_COLS;
+          const srcRows = grid.rows || FB_ROWS;
+          const uArr = grid.u || fbU;
+          const vArr = grid.v || fbV;
+
+          fluidCtx.beginPath();
+          for (let r = 0; r < rows; r++) {
+            const sy = Math.min(srcRows - 1, Math.floor((((r + 0.5) * SQUARE_SIZE) / h) * srcRows));
+            for (let c = 0; c < cols; c++) {
+              const sx = Math.min(srcCols - 1, Math.floor((((c + 0.5) * SQUARE_SIZE) / w) * srcCols));
+              const idx = sy * srcCols + sx;
+              const vx = uArr[idx] || 0;
+              const vy = vArr[idx] || 0;
+              const magSq = vx * vx + vy * vy;
+              if (magSq <= 0.000225) continue; // 0.015^2, avoids sqrt on empty cells
+
+              const mag = Math.sqrt(magSq);
+              const x0 = c * SQUARE_SIZE;
+              const y0 = r * SQUARE_SIZE;
+              fluidCtx.fillStyle = `rgba(34, 211, 238, ${Math.min(0.35, mag * 0.14).toFixed(2)})`;
+              fluidCtx.fillRect(x0, y0, SQUARE_SIZE, SQUARE_SIZE);
+
+              const cx = x0 + SQUARE_SIZE * 0.5;
+              const cy = y0 + SQUARE_SIZE * 0.5;
+              const len = Math.max(5, Math.min(SQUARE_SIZE * 0.42, mag * 7));
+              const dx = vx / mag;
+              const dy = vy / mag;
+              const nx = cx + dx * len;
+              const ny = cy + dy * len;
+              const angle = Math.atan2(dy, dx);
+              const head = 4.5;
+
+              fluidCtx.moveTo(cx, cy);
+              fluidCtx.lineTo(nx, ny);
+              fluidCtx.moveTo(nx, ny);
+              fluidCtx.lineTo(nx - head * Math.cos(angle - Math.PI / 6), ny - head * Math.sin(angle - Math.PI / 6));
+              fluidCtx.moveTo(nx, ny);
+              fluidCtx.lineTo(nx - head * Math.cos(angle + Math.PI / 6), ny - head * Math.sin(angle + Math.PI / 6));
+            }
+          }
+          fluidCtx.strokeStyle = 'rgba(165, 243, 252, 0.9)';
+          fluidCtx.stroke();
+        }
+
+        fluidRafId = requestAnimationFrame(drawFluidGrid);
+      };
+
+      fluidBtn.addEventListener('click', () => {
+        showFluidGrid = !showFluidGrid;
+        fluidBtn.classList.toggle('is-active', showFluidGrid);
+        fluidBtn.setAttribute('aria-pressed', String(showFluidGrid));
+        fluidCanvas.style.display = showFluidGrid ? 'block' : 'none';
+        fluidState.textContent = showFluidGrid ? 'ON' : 'OFF';
+        cancelAnimationFrame(fluidRafId);
+        fluidRafId = 0;
+        if (showFluidGrid) {
+          fluidRafId = requestAnimationFrame(drawFluidGrid);
+        } else {
+          fluidCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      });
+
+      // Live Sparkline Chart helper
+      const createChart = (canvasId, color, fillColor, maxSamples = 60, fixedMax = null) => {
+        const canvas = document.getElementById(canvasId);
+        const ctx = canvas.getContext('2d');
+        const data = [];
+
+        return {
+          push(val) {
+            data.push(val);
+            if (data.length > maxSamples) data.shift();
+
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            if (data.length < 2) return;
+            const max = fixedMax !== null ? Math.max(fixedMax, ...data) : Math.max(10, ...data) * 1.15;
+
+            // Draw subtle grid line
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, h / 2);
+            ctx.lineTo(w, h / 2);
+            ctx.stroke();
+
+            // Draw filled area
+            ctx.beginPath();
+            data.forEach((v, i) => {
+              const x = (i / (maxSamples - 1)) * w;
+              const y = h - Math.min(1, v / max) * (h - 4) - 2;
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.lineTo(((data.length - 1) / (maxSamples - 1)) * w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+          },
+        };
+      };
+
+      const fpsChart = createChart('chart-fps', '#34d399', 'rgba(52,211,153,0.16)', 60, 60);
+      const frameChart = createChart('chart-frametime', '#fbbf24', 'rgba(251,191,36,0.16)', 60, 33.3);
+      const flakesChart = createChart('chart-flakes', '#38bdf8', 'rgba(56,189,248,0.16)', 60);
+      const landedChart = createChart('chart-landed', '#818cf8', 'rgba(129,140,248,0.16)', 60);
+
+      const lblFps = document.getElementById('lbl-fps');
+      const lblFrame = document.getElementById('lbl-frametime');
+      const lblFlakes = document.getElementById('lbl-flakes');
+      const lblLanded = document.getElementById('lbl-landed');
+      const statsLine = document.getElementById('gui-stats-line');
+
+      setInterval(() => {
+        const { fps, frameMs = 0, flakes, landed } = snow.stats;
+        lblFps.textContent = fps;
+        lblFrame.textContent = `${frameMs} ms`;
+        lblFlakes.textContent = flakes;
+        lblLanded.textContent = landed;
+        statsLine.textContent = `${fps} FPS · ${frameMs} ms`;
+
+        fpsChart.push(fps);
+        frameChart.push(frameMs);
+        flakesChart.push(flakes);
+        landedChart.push(landed);
+      }, 250);
+    })();
+  </script>
+</body>
+</html>
