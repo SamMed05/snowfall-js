@@ -2,7 +2,9 @@
 
 Lightweight, zero-dependency HTML5 Canvas snowfall engine where snow settles on headings, cards, buttons, and SVGs, and reacts to your mouse.
 
-➡️ Try the live demo [here](https://sammed05.github.io/snowfall-js-web-effect/index.html).
+➡️ Try the live demo [here](https://sammed05.github.io/snowfall-js/).
+
+![screenshot](screenshot.png)
 
 ## Features
 
@@ -12,13 +14,9 @@ Lightweight, zero-dependency HTML5 Canvas snowfall engine where snow settles on 
 - **Interactive brushing:** Moving the cursor across accumulated snow pushes drifts sideways and lofts particles into airborne spray.
 - **Zero dependencies:** Single drop-in script with automatic or manual initialization.
 
-![screenshot](screenshot.png)
-
 ## Quick Start
 
 ### 1. Include the script
-
-**Via jsDelivr CDN:**
 
 ```html
 <!-- Via jsDelivr CDN -->
