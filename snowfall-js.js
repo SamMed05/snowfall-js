@@ -111,10 +111,10 @@ const SnowfallJS = (() => {
         for (let dx = -rad; dx <= rad; dx++) {
           const x = cx + dx;
           if (x < 0 || x >= GRID_W) continue;
-          const falloff = Math.exp(-(dx * dx + dy * dy) / 2.2);
+          const falloff = Math.exp(-(dx * dx + dy * dy) / 1.8);
           const idx = y * GRID_W + x;
-          u[idx] += (dvx / (width / GRID_W)) * falloff * 0.25;
-          v[idx] += (dvy / (height / GRID_H)) * falloff * 0.25;
+          u[idx] += (dvx / (width / GRID_W)) * falloff * 0.18;
+          v[idx] += (dvy / (height / GRID_H)) * falloff * 0.18;
         }
       }
       windActive = true;
@@ -425,9 +425,18 @@ const SnowfallJS = (() => {
         const idx = Math.min(s.n - 1, Math.max(0, Math.round((lx / s.w) * (s.n - 1))));
         const topY = s.y + s.ly[idx] - s.h[idx];
         if (prevY <= topY + 2 && nextY >= topY - 1) {
-          const amount = Math.min(1.6, 0.35 * options.accumRate * r);
-          if (s.h[idx] < s.cap[idx]) {
-            s.h[idx] = Math.min(s.cap[idx], s.h[idx] + amount);
+          const amount = Math.min(2.8, 0.55 * options.accumRate * r);
+          const spread = 4; // px to each side, regrows faster & avoids dotty gaps
+
+          for (let d = -spread; d <= spread; d++) {
+            const k = idx + d;
+            if (k < 0 || k >= s.n) continue;
+            if (Math.abs(s.ly[k] - s.ly[idx]) > 6) continue;
+            if (s.h[k] >= s.cap[k]) continue;
+
+            const t = Math.abs(d) / (spread + 1);
+            const weight = 1 - t * t; // fuller center, soft taper at edges
+            s.h[k] = Math.min(s.cap[k], s.h[k] + amount * weight * 0.42);
             accumDirty = true;
           }
           return true;
@@ -437,23 +446,32 @@ const SnowfallJS = (() => {
     };
 
     const relaxSnow = (dt) => {
-      const rate = Math.min(0.3, dt * 3);
+      const rate = Math.min(0.2, dt * 3.0);
       for (const s of surfaces) {
         const { h, nbL, nbR, n } = s;
         for (let i = 0; i < n; i++) {
           const l = nbL[i];
-          if (l >= 0 && h[i] - h[l] > 1.2) {
-            const move = (h[i] - h[l] - 1.2) * rate;
+          if (l >= 0 && h[i] - h[l] > 1.5) {
+            const move = (h[i] - h[l] - 1.5) * rate;
             h[i] -= move;
             h[l] += move;
             accumDirty = true;
           }
           const r = nbR[i];
-          if (r >= 0 && h[i] - h[r] > 1.2) {
-            const move = (h[i] - h[r] - 1.2) * rate;
+          if (r >= 0 && h[i] - h[r] > 0.9) {
+            const move = (h[i] - h[r] - 0.9) * rate;
             h[i] -= move;
             h[r] += move;
             accumDirty = true;
+          }
+          // Drop tiny isolated specks so brushed edges stay clean
+          if (h[i] > 0 && h[i] < 0.45) {
+            const hl = l >= 0 ? h[l] : 0;
+            const hr = r >= 0 ? h[r] : 0;
+            if (hl < 0.15 && hr < 0.15) {
+              h[i] = 0;
+              accumDirty = true;
+            }
           }
         }
       }
@@ -465,8 +483,9 @@ const SnowfallJS = (() => {
       const moveY = y1 - y0;
       const dir = moveX >= 0 ? 1 : -1;
       const speed = Math.hypot(moveX, moveY);
-      const pushStrength = Math.min(0.65, 0.18 + speed * 0.015);
+      const pushStrength = Math.min(0.85, 0.28 + speed * 0.018);
       const steps = Math.max(1, Math.ceil(speed / 6));
+      const touched = new Map();
 
       for (let k = 0; k <= steps; k++) {
         const t = k / steps;
@@ -475,32 +494,83 @@ const SnowfallJS = (() => {
         for (const s of surfaces) {
           if (!s.n) continue;
           if (bx < s.x - radius || bx > s.x + s.w + radius) continue;
+          let minI = s.n;
+          let maxI = -1;
+
           for (let i = 0; i < s.n; i++) {
-            if (s.h[i] <= 0.25) continue;
+            if (s.h[i] <= 0.05) continue;
             const sx = s.x + s.lx[i];
             const sy = s.y + s.ly[i] - s.h[i];
             const dist = Math.hypot(sx - bx, sy - by);
             if (dist <= radius) {
-              const falloff = 1 - dist / radius;
-              const take = s.h[i] * pushStrength * falloff;
-              s.h[i] = Math.max(0, s.h[i] - take);
+              const tFall = 1 - dist / radius;
+              // Smoothstep falloff eliminates harsh/grainy cuts
+              const falloff = tFall * tFall * (3 - 2 * tFall);
+              const rawTake = s.h[i] * pushStrength * falloff + (falloff > 0.35 ? 0.55 * falloff : 0);
+              const take = Math.min(s.h[i], rawTake);
+              s.h[i] -= take;
 
-              // Slide most of the displaced snow sideways in the cursor's direction
-              const targetIdx = i + dir * (2 + Math.floor(falloff * 4));
-              if (targetIdx >= 0 && targetIdx < s.n && Math.abs(s.ly[targetIdx] - s.ly[i]) <= 6) {
-                const slideAmount = take * 0.72;
-                s.h[targetIdx] = Math.min(s.cap[targetIdx] * 1.45, s.h[targetIdx] + slideAmount);
+              // Snap tiny residual specks straight to zero
+              if (s.h[i] < 0.6) {
+                s.h[i] = 0;
               }
 
-              // Only loft a smaller portion into airborne spray puffs
-              if (rand() < 0.35 * falloff) {
-                puffs.push({ x: sx, y: sy, vol: take * 1.6 });
+              // Push displaced snow slightly ahead of the brush edge instead of back into the gap
+              if (falloff < 0.7 && take > 0.15) {
+                const targetIdx = i + dir * (4 + Math.floor(falloff * 4));
+                if (
+                  targetIdx >= 0 &&
+                  targetIdx < s.n &&
+                  Math.abs(s.ly[targetIdx] - s.ly[i]) <= 6
+                ) {
+                  const slideAmount = take * 0.6;
+                  s.h[targetIdx] = Math.min(s.cap[targetIdx] * 1.4, s.h[targetIdx] + slideAmount);
+                  if (targetIdx < minI) minI = targetIdx;
+                  if (targetIdx > maxI) maxI = targetIdx;
+                }
               }
+
+              if (take > 0.25 && puffs.length < 18 && rand() < 0.38 * falloff) {
+                puffs.push({ x: sx, y: sy, vol: Math.min(2.2, take * 1.4) });
+              }
+
+              if (i < minI) minI = i;
+              if (i > maxI) maxI = i;
               accumDirty = true;
+            }
+          }
+
+          if (maxI >= minI) {
+            const prev = touched.get(s);
+            if (prev) {
+              prev.min = Math.min(prev.min, minI);
+              prev.max = Math.max(prev.max, maxI);
+            } else {
+              touched.set(s, { min: minI, max: maxI });
             }
           }
         }
       }
+
+      // Clean up isolated crumbs & gently taper cleared edges
+      for (const [s, range] of touched) {
+        const start = Math.max(0, range.min - 2);
+        const end = Math.min(s.n - 1, range.max + 2);
+        for (let i = start; i <= end; i++) {
+          if (s.h[i] <= 0) continue;
+          const l = s.nbL[i];
+          const r = s.nbR[i];
+          const hl = l >= 0 ? s.h[l] : 0;
+          const hr = r >= 0 ? s.h[r] : 0;
+          if (hl === 0 && hr === 0 && s.h[i] < 1.8) {
+            s.h[i] = 0;
+          } else {
+            const blended = s.h[i] * 0.82 + (hl + hr) * 0.09;
+            s.h[i] = blended < 0.55 ? 0 : blended;
+          }
+        }
+      }
+
       return puffs;
     };
 
@@ -541,64 +611,83 @@ const SnowfallJS = (() => {
     function drawAccum() {
       accumCtx.clearRect(0, 0, width, height);
       let totalLanded = 0;
+      let stillAnimating = false;
 
       for (const s of surfaces) {
         const { n, lx, ly, h, x, y } = s;
         if (!n) continue;
 
-        // Smooth displayed height slightly for organic snow caps
         let hasSnow = false;
         for (let i = 0; i < n; i++) {
-          s.hd[i] = lerp(s.hd[i], h[i], 0.35);
-          if (s.hd[i] > 0.2) {
+          const diff = h[i] - s.hd[i];
+          if (Math.abs(diff) > 0.08) {
+            s.hd[i] += diff * 0.35;
+            stillAnimating = true;
+          } else {
+            s.hd[i] = h[i];
+          }
+          if (h[i] === 0 && s.hd[i] < 0.35) {
+            s.hd[i] = 0;
+          }
+          if (s.hd[i] > 0.35) {
             hasSnow = true;
             totalLanded += s.hd[i];
           }
         }
         if (!hasSnow) continue;
 
-        accumCtx.beginPath();
-        let started = false;
-        let runStart = 0;
+        const grad = accumCtx.createLinearGradient(0, y - options.maxDepth, 0, y + 6);
+        grad.addColorStop(0, `rgba(${options.flakeRgb},0.98)`);
+        grad.addColorStop(0.65, `rgba(${options.flakeRgb},0.9)`);
+        grad.addColorStop(1, `rgba(${options.flakeRgb},0.74)`);
+        accumCtx.fillStyle = grad;
+
+        let runStart = -1;
 
         const flushRun = (endIdx) => {
-          if (!started || endIdx <= runStart) return;
-          for (let i = endIdx; i >= runStart; i--) {
-            accumCtx.lineTo(x + lx[i], y + ly[i] + 1.5);
+          if (runStart < 0) return;
+          // Skip tiny orphan fragments so cleared surfaces never look grainy
+          if (endIdx - runStart >= 3) {
+            accumCtx.beginPath();
+            accumCtx.moveTo(x + lx[runStart], y + ly[runStart] + 1.5);
+            accumCtx.lineTo(x + lx[runStart], y + ly[runStart] - s.hd[runStart] * 0.5);
+
+            for (let i = runStart; i < endIdx; i++) {
+              const px0 = x + lx[i];
+              const py0 = y + ly[i] - s.hd[i];
+              const px1 = x + lx[i + 1];
+              const py1 = y + ly[i + 1] - s.hd[i + 1];
+              accumCtx.quadraticCurveTo(px0, py0, (px0 + px1) * 0.5, (py0 + py1) * 0.5);
+            }
+
+            accumCtx.lineTo(x + lx[endIdx], y + ly[endIdx] - s.hd[endIdx] * 0.5);
+
+            // Trace back along the surface contour (rounded corners, text, SVG slopes)
+            for (let i = endIdx; i >= runStart; i--) {
+              accumCtx.lineTo(x + lx[i], y + ly[i] + 1.5);
+            }
+
+            accumCtx.closePath();
+            accumCtx.fill();
           }
-          accumCtx.closePath();
-          const grad = accumCtx.createLinearGradient(0, y - options.maxDepth, 0, y + 6);
-          grad.addColorStop(0, `rgba(${options.flakeRgb},0.96)`);
-          grad.addColorStop(1, `rgba(${options.flakeRgb},0.78)`);
-          accumCtx.fillStyle = grad;
-          accumCtx.fill();
-          accumCtx.beginPath();
-          started = false;
+          runStart = -1;
         };
 
         for (let i = 0; i < n; i++) {
           const gap =
             i > 0 &&
             (Math.abs(lx[i] - lx[i - 1]) > 3 || Math.abs(ly[i] - ly[i - 1]) > 8);
-          if (s.hd[i] <= 0.2 || gap) {
+          if (s.hd[i] <= 0.35 || gap) {
             flushRun(i - 1);
-            if (s.hd[i] <= 0.2) continue;
+            if (s.hd[i] <= 0.35) continue;
           }
-          const pxTop = x + lx[i];
-          const pyTop = y + ly[i] - s.hd[i];
-          if (!started) {
-            accumCtx.moveTo(pxTop, pyTop);
-            runStart = i;
-            started = true;
-          } else {
-            accumCtx.lineTo(pxTop, pyTop);
-          }
+          if (runStart < 0) runStart = i;
         }
         flushRun(n - 1);
       }
 
       stats.landed = Math.round(totalLanded);
-      accumDirty = false;
+      accumDirty = stillAnimating;
     }
 
     function spawnSpray(x, y, dvx, dvy, vol) {
@@ -607,8 +696,8 @@ const SnowfallJS = (() => {
       layerIdx[idx] = 2;
       px[idx] = x;
       py[idx] = y;
-      vx[idx] = dvx * 0.35 + (rand() - 0.5) * 90;
-      vy[idx] = dvy * 0.2 - (40 + rand() * 80) * Math.min(1.8, vol * 0.3);
+      vx[idx] = dvx * 0.32 + (rand() - 0.5) * 85;
+      vy[idx] = dvy * 0.18 - (38 + rand() * 75) * Math.min(1.6, vol * 0.35);
       pr[idx] = (1.1 + rand() * 1.4) * options.size;
       baseSpeed[idx] = 45 + rand() * 30;
       phase[idx] = rand() * Math.PI * 2;
@@ -638,7 +727,9 @@ const SnowfallJS = (() => {
         const fx = windActive ? sampleField(u, gx, gy) * (width / GRID_W) : 0;
         const fy = windActive ? sampleField(v, gx, gy) * (height / GRID_H) : 0;
 
-        const sway = Math.sin(time * swayFreq[i] + phase[i]) * layer.sway;
+        const sway =
+          Math.sin(time * swayFreq[i] + phase[i]) * layer.sway +
+          Math.sin(time * swayFreq[i] * 0.43 + phase[i] * 1.7) * layer.sway * 0.35;
         const targetVx = options.wind * layer.wind + sway + fx * 0.9;
         const targetVy = baseSpeed[i] * options.speed + fy * 0.6;
 
@@ -670,11 +761,17 @@ const SnowfallJS = (() => {
         }
       }
 
-      // Airborne brushed spray particles
+      // Airborne brushed spray particles (coupled to fluid wind for silky interaction)
       for (let s = sprayCount - 1; s >= 0; s--) {
         const idx = MAX_BASE + s;
-        vy[idx] += 180 * dt;
-        vx[idx] *= Math.exp(-dt * 1.8);
+        if (windActive) {
+          const gx = (px[idx] / width) * GRID_W;
+          const gy = (py[idx] / height) * GRID_H;
+          vx[idx] += sampleField(u, gx, gy) * (width / GRID_W) * dt * 2.5;
+          vy[idx] += sampleField(v, gx, gy) * (height / GRID_H) * dt * 1.8;
+        }
+        vy[idx] += 155 * dt;
+        vx[idx] *= Math.exp(-dt * 2.0);
         px[idx] += vx[idx] * dt;
         py[idx] += vy[idx] * dt;
 
@@ -715,7 +812,7 @@ const SnowfallJS = (() => {
         const dvy = (e.clientY - lastPointer.y) / dt;
         addWindImpulse(e.clientX, e.clientY, dvx * 0.6, dvy * 0.6);
 
-        const puffs = brushSnow(lastPointer.x, lastPointer.y, e.clientX, e.clientY, 22);
+        const puffs = brushSnow(lastPointer.x, lastPointer.y, e.clientX, e.clientY, 18);
         for (const p of puffs) {
           spawnSpray(p.x, p.y, dvx, dvy, p.vol);
         }
